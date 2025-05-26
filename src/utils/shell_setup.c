@@ -6,7 +6,7 @@
 /*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/25 12:36:57 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/05/25 14:29:56 by afodil-c         ###   ########.fr       */
+/*   Updated: 2025/05/26 12:54:08 by afodil-c         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,7 @@ t_shell	*init_shell(char **envp)
 		free(sh);
 		return (NULL);
 	}
+    sh->envp = envp;
     sh->tokens = NULL;
     sh->cmds = NULL;
     sh->last_status = 0;
