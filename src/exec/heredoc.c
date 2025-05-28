@@ -3,104 +3,73 @@
 /*                                                        :::      ::::::::   */
 /*   heredoc.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: barnaud <barnaud@student.42.fr>            +#+  +:+       +#+        */
+/*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/26 12:09:51 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/05/28 12:07:30 by barnaud          ###   ########.fr       */
+/*   Updated: 2025/05/28 23:22:07 by afodil-c         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "minishell.h"
 
-void	handle_heredoc_input(const char *limiter, int fd)
+void	ctrl_c_heredoc(int sig)
 {
-	char	*line;
+	(void)sig;
+	close(STDIN_FILENO);
+	g_sig = 130;
+}
 
-	while (1)
+void	handle_heredoc_input(t_shell *sh, const char *limiter, int fd)
+{
+	char *prompt;
+
+	signal(SIGINT, ctrl_c_heredoc);
+	rl_clear_history();
+	prompt = readline("> ");
+	if (g_sig == 130)
+		return (sh->last_status = 130, free(prompt));
+	while (prompt != NULL)
 	{
-		line = readline("> ");
-		if (!line)
-			break ;
-		if (!ft_strncmp(line, limiter, ft_strlen(limiter) + 1))
-		{
-			free(line);
-			break ;
-		}
-		write(fd, line, ft_strlen(line));
+        if (ft_strncmp(prompt, limiter, ft_strlen(limiter) + 1) == 0)
+            break ;
+		write(fd, prompt, ft_strlen(prompt));
 		write(fd, "\n", 1);
-		free(line);
+		free(prompt);
+		prompt = readline("> ");
+		if (g_sig == 130)
+			return (sh->last_status = 130, free(prompt));
 	}
+	free(prompt);
 }
 
-// static int	process_heredoc_line(const char *limiter, int fd, char *line)
-// {
-// 	if (!line)
-// 		return (0);
-// 	if (!ft_strncmp(line, limiter, ft_strlen(limiter) + 1))
-// 	{
-// 		free(line);
-// 		return (0);
-// 	}
-// 	write(fd, line, ft_strlen(line));
-// 	write(fd, "\n", 1);
-// 	free(line);
-// 	return (ERROR);
-// }
-
-// void	handle_heredoc_input(const char *limiter, int fd)
-// {
-// 	char	*line;
-
-// 	while (1)
-// 	{
-// 		while (g_wait != 3)
-// 		{
-// 			if (g_wait == 3)
-// 				return ;
-// 			line = readline("> ");
-// 			if (process_heredoc_line(limiter, fd, line) == ERROR)
-// 				break ;
-// 			if (g_wait == 3)
-// 			{
-// 				if (line)
-// 					free(line);
-// 				return ;
-// 			}
-// 		}
-// 	}
-// }
-
-static void	init_heredoc_utils(t_heredoc_utils *h, int *static_count)
+int	handle_heredoc(const char *limiter, t_shell *sh)
 {
-	h->pid_str = ft_itoa(getpid());
-	h->cnt_str = ft_itoa((*static_count)++);
-	ft_strlcpy(h->filename, "/tmp/minishell_heredoc_", sizeof(h->filename));
-	ft_strlcat(h->filename, h->pid_str, sizeof(h->filename));
-	ft_strlcat(h->filename, "_", sizeof(h->filename));
-	ft_strlcat(h->filename, h->cnt_str, sizeof(h->filename));
-	h->fd_write = -1;
-	h->fd_read = -1;
-}
+	int fd;
+	pid_t pid;
+	int status;
 
-int	handle_heredoc(const char *limiter)
-{
-	t_heredoc_utils	h;
-	static int		count = 0;
-
-	init_heredoc_utils(&h, &count);
-	h.fd_write = open(h.filename, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-	if (h.fd_write < 0)
-	{
-		free(h.pid_str);
-		free(h.cnt_str);
+	g_sig = 0;
+	pid = fork();
+	if (pid < 0)
 		return (-1);
+	if (pid == 0)
+	{
+		fd = open(".heredoc.tmp", O_WRONLY | O_TRUNC | O_CREAT, 0644);
+		if (fd < 0)
+			exit(1);
+		handle_heredoc_input(sh, limiter, fd);
+		close(fd);
+        free_shell(sh);
+		exit(g_sig == 130 ? 130 : 0);
 	}
-	heredoc_signal_handler();
-	handle_heredoc_input(limiter, h.fd_write);
-	close(h.fd_write);
-	h.fd_read = open(h.filename, O_RDONLY);
-	unlink(h.filename);
-	free(h.pid_str);
-	free(h.cnt_str);
-	return (h.fd_read);
+	waitpid(pid, &status, 0);
+	if (WIFSIGNALED(status) || WEXITSTATUS(status) == 130)
+	{
+		g_sig = 130;
+        return (-1);
+	}
+	fd = open(".heredoc.tmp", O_RDONLY, 0644);
+	if (fd < 0)
+		return (-1);
+	return (fd);
 }
