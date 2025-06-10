@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   exec.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
+/*   By: barnaud <barnaud@student.42.fr>            +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/26 14:39:36 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/05/29 14:29:39 by afodil-c         ###   ########.fr       */
+/*   Updated: 2025/06/10 13:59:19 by barnaud          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,16 +15,19 @@
 int	exec_single_external(t_command *cmd, t_shell *sh)
 {
 	pid_t	pid;
+	int		status;
 	char	*path;
 
 	pid = fork();
 	if (pid < 0)
 	{
 		ft_printf_error("minishell: fork failed\n");
-		return (sh->last_status);
+		sh->last_status = 1;
+		return (1);
 	}
 	else if (pid == 0)
 	{
+		signal(SIGPIPE, sigpipe_handler);
 		b_sig();
 		if (apply_redirections(cmd->redirs) == ERROR)
 			exit(EXIT_FAILURE);
@@ -35,7 +38,11 @@ int	exec_single_external(t_command *cmd, t_shell *sh)
 		free(path);
 		handle_command_error(sh, cmd, 126);
 	}
-	wait_for_single(pid, sh);
+	waitpid(pid, &status, 0);
+	if (WIFEXITED(status))
+		sh->last_status = WEXITSTATUS(status);
+	else if (WIFSIGNALED(status))
+		sh->last_status = 128 + WTERMSIG(status);
 	return (sh->last_status);
 }
 
@@ -48,7 +55,7 @@ int	exec_single_builtin_cmd(t_command *cmd, t_shell *sh)
 	if (handle_redirections_and_save(cmd, sh, &in_save, &out_save))
 		return (sh->last_status);
 	if (handle_exit_builtin(cmd, sh, in_save, out_save))
-		return (0);
+		return (1);
 	status = exec_builtin(cmd->argv, sh);
 	restore_std_fds(in_save, out_save);
 	return (status);
