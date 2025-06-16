@@ -6,7 +6,7 @@
 /*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/25 22:46:24 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/06/12 13:36:08 by afodil-c         ###   ########.fr       */
+/*   Updated: 2025/06/16 09:50:27 by afodil-c         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,19 +34,25 @@ int	error_redirection(t_token *tokens)
 	t_token	*cur;
 
 	cur = tokens;
-	while (cur && cur->next)
+	while (cur)
 	{
-		if (is_redir_op(cur->type) && !is_redir_file(cur->next->type))
+		if (is_redir_op(cur->type))
 		{
-			ft_printf_error(ERR_UT, cur->next->value);
-			return (ERROR);
+			if (!cur->next)
+			{
+				ft_printf_error
+				("syntax error near unexpected token `newline`\n");
+				return (ERROR);
+			}
+			if (!is_redir_file(cur->next->type) && !(cur->next->type == T_CMD
+					|| cur->next->type == T_ARG))
+			{
+				ft_printf_error("syntax error near unexpected token `%s`\n",
+					cur->next->value);
+				return (ERROR);
+			}
 		}
 		cur = cur->next;
-	}
-	if (cur && is_redir_op(cur->type))
-	{
-		ft_printf_error(ERR_TN);
-		return (ERROR);
 	}
 	return (SUCCESS);
 }
