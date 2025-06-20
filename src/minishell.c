@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   minishell.c                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: barnaud <barnaud@student.42.fr>            +#+  +:+       +#+        */
+/*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/23 21:36:46 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/06/19 13:35:15 by barnaud          ###   ########.fr       */
+/*   Updated: 2025/06/20 10:34:45 by afodil-c         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -114,27 +114,25 @@ int	main(int argc, char **argv, char **envp)
 
 	if (init_basics(argc, argv) == ERROR)
 		return (ERROR);
-	// if (!isatty(0) || !isatty(1))
-	// 	return (printf("Erreur\n"), 1);
+	if (!isatty(0) || !isatty(1))
+		return (printf("Erreur\n"), 1);
 	sh = init_shell_and_signals(envp);
 	if (!sh)
 		return (ERROR);
 	while (1)
 	{
-        // Avant de lire le prompt, réactive le handler custom
-        init_signals();
-        line = init_prompt();
-        if (g_sig)
-        {
-            sh->last_status = g_sig;
-            g_sig = 0;
-        }
-        if (!line || process_line(line, sh) == ERROR)
-            break ;
-    }
+		init_signals();
+		line = init_prompt();
+		if (g_sig)
+		{
+			sh->last_status = g_sig;
+			g_sig = 0;
+		}
+		if (!line || process_line(line, sh) == ERROR)
+			break ;
+	}
 	last_status = sh->last_status;
-	free_shell(sh);
-	return (last_status);
+	return (free_shell(sh), last_status);
 }
 
 /*static const char	*type_to_str(int type)

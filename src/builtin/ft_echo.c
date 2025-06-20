@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ft_echo.c                                          :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: barnaud <barnaud@student.42.fr>            +#+  +:+       +#+        */
+/*   By: afodil-c <afodil-c@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/05/26 15:20:28 by afodil-c          #+#    #+#             */
-/*   Updated: 2025/06/19 12:17:12 by barnaud          ###   ########.fr       */
+/*   Updated: 2025/06/20 10:36:52 by afodil-c         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,10 +26,11 @@ static int	is_n(const char *s)
 	return (ERROR);
 }
 
-int	ft_echo(char **argv)
+int    ft_echo(char **argv)
 {
-    int	i;
-    int	new;
+    int    i;
+    int    new;
+    int    first;
 
     i = 1;
     new = 1;
@@ -38,11 +39,13 @@ int	ft_echo(char **argv)
         new = 0;
         i++;
     }
+    first = 1;
     while (argv[i])
     {
-        if (i > 1 && argv[i - 1][0] != '-' && argv[i - 1][1] != 'n')
+        if (!first)
             ft_printf(" ");
         ft_printf("%s", argv[i]);
+        first = 0;
         i++;
     }
     if (new)
