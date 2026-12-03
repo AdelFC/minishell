@@ -1,0 +1,5 @@
+# Build output
+minishell
+obj/
+*.o
+*.a
